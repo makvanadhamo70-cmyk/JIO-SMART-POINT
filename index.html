@@ -82,6 +82,7 @@
     .input-field:focus { border-color: #0066cc; box-shadow: 0 0 0 3px rgba(0,102,204,0.15); }
     .input-field.error { border-color: #e31b23; box-shadow: 0 0 0 3px rgba(227,27,35,0.1); }
     .input-field.valid { border-color: #1e7e34; box-shadow: 0 0 0 3px rgba(30,126,52,0.15); }
+    .input-field:disabled { background: #f0f4fa; cursor: not-allowed; }
 
     .phone-group { display: flex; gap: 6px; align-items: center; }
     .phone-code { background: #f0f4fa; padding: 14px 12px; border-radius: 30px; font-weight: 600; color: #0b2b4a; border: 1.5px solid #dbe1e9; white-space: nowrap; }
@@ -93,6 +94,7 @@
       position: absolute; right: 16px; background: transparent; border: none;
       font-size: 20px; cursor: pointer; color: #5f6f82; padding: 4px 6px;
       transition: 0.2s; border-radius: 30px;
+      display: flex; align-items: center; justify-content: center;
     }
     .pwd-toggle:hover { background: rgba(0,0,0,0.05); color: #0b2b4a; }
 
@@ -177,6 +179,20 @@
     .save-login-box.show { display: block; }
     .save-login-box i { color: #0066cc; margin-right: 6px; }
 
+    .user-found-box {
+      background: #e6f5ea;
+      padding: 10px 16px;
+      border-radius: 30px;
+      font-size: 13px;
+      color: #0f5c24;
+      text-align: center;
+      margin-top: 8px;
+      border: 1px solid #b8d4f0;
+      display: none;
+    }
+    .user-found-box.show { display: block; }
+    .user-found-box i { color: #1e7e34; margin-right: 6px; }
+
     @media (max-width: 420px) {
       .card { padding: 20px 16px; margin: 10px; }
       .logo-round { width: 110px; height: 110px; }
@@ -220,6 +236,9 @@
           <span class="phone-code">+91</span>
           <input type="tel" class="input-field" id="loginPhone" placeholder="Enter phone number">
         </div>
+        <div id="loginUserFound" class="user-found-box">
+          <i class="fas fa-check-circle"></i> Existing user found! Enter password to login.
+        </div>
       </div>
       <div class="form-group">
         <label><i class="fas fa-lock"></i> Password</label>
@@ -245,6 +264,9 @@
         <div class="phone-group">
           <span class="phone-code">+91</span>
           <input type="tel" class="input-field" id="regPhone" placeholder="Enter phone number">
+        </div>
+        <div id="regUserFound" class="user-found-box" style="background:#fff0ee;color:#a10f16;border-color:#e31b23;">
+          <i class="fas fa-exclamation-circle"></i> This number is already registered! Please Login.
         </div>
       </div>
       <div class="form-group">
@@ -331,6 +353,7 @@
   const loginPassword = document.getElementById('loginPassword');
   const loginBtn = document.getElementById('loginBtn');
   const loginMessage = document.getElementById('loginMessage');
+  const loginUserFound = document.getElementById('loginUserFound');
 
   const regName = document.getElementById('regName');
   const regPhone = document.getElementById('regPhone');
@@ -343,6 +366,7 @@
   const invitedByBox = document.getElementById('invitedByBox');
   const invitedByName = document.getElementById('invitedByName');
   const validationStatus = document.getElementById('validationStatus');
+  const regUserFound = document.getElementById('regUserFound');
 
   const gotoRegister = document.getElementById('gotoRegisterFromLogin');
   const gotoLogin = document.getElementById('gotoLoginFromRegister');
@@ -409,13 +433,18 @@
     window.location.href = 'dashboard.html';
   }
 
-  // Password toggles
+  // Password toggles - all password fields
   document.querySelectorAll('.pwd-toggle').forEach(btn => {
     btn.addEventListener('click', function() {
       const input = this.parentElement.querySelector('.input-field');
       const icon = this.querySelector('i');
-      if (input.type === 'password') { input.type = 'text'; icon.className = 'fas fa-eye-slash'; }
-      else { input.type = 'password'; icon.className = 'fas fa-eye'; }
+      if (input.type === 'password') { 
+        input.type = 'text'; 
+        icon.className = 'fas fa-eye-slash'; 
+      } else { 
+        input.type = 'password'; 
+        icon.className = 'fas fa-eye'; 
+      }
     });
   });
 
@@ -432,6 +461,7 @@
     invitedByBox.classList.remove('show');
     validationStatus.textContent = '';
     validationStatus.className = 'validation-status';
+    loginUserFound.classList.remove('show');
     loadSavedLogin();
   }
   function showRegister() {
@@ -445,6 +475,7 @@
     invitedByBox.classList.remove('show');
     validationStatus.textContent = '';
     validationStatus.className = 'validation-status';
+    regUserFound.classList.remove('show');
   }
   tabLogin.addEventListener('click', showLogin);
   tabRegister.addEventListener('click', showRegister);
@@ -476,7 +507,7 @@
     loadSavedLogin();
   }
 
-  async function phoneExists(phone) {
+  async function checkUserExists(phone) {
     if (!db) return false;
     try {
       const snapshot = await db.ref('users').orderByChild('phone').equalTo(phone).once('value');
@@ -490,6 +521,53 @@
   forgotLink.addEventListener('click', e => {
     e.preventDefault();
     window.open('https://t.me/jiocustomercare', '_blank');
+  });
+
+  // ===== LOGIN PHONE - CHECK EXISTING USER =====
+  let loginPhoneTimeout = null;
+  loginPhone.addEventListener('input', function() {
+    const phone = this.value.trim();
+    clearTimeout(loginPhoneTimeout);
+    loginUserFound.classList.remove('show');
+
+    if (phone === '') {
+      return;
+    }
+
+    if (phone.length >= 10) {
+      loginPhoneTimeout = setTimeout(async function() {
+        const exists = await checkUserExists(phone);
+        if (exists) {
+          loginUserFound.classList.add('show');
+          loginPassword.focus();
+        } else {
+          loginUserFound.classList.remove('show');
+        }
+      }, 400);
+    }
+  });
+
+  // ===== REGISTER PHONE - CHECK EXISTING USER =====
+  let regPhoneTimeout = null;
+  regPhone.addEventListener('input', function() {
+    const phone = this.value.trim();
+    clearTimeout(regPhoneTimeout);
+    regUserFound.classList.remove('show');
+
+    if (phone === '') {
+      return;
+    }
+
+    if (phone.length >= 10) {
+      regPhoneTimeout = setTimeout(async function() {
+        const exists = await checkUserExists(phone);
+        if (exists) {
+          regUserFound.classList.add('show');
+        } else {
+          regUserFound.classList.remove('show');
+        }
+      }, 400);
+    }
   });
 
   // ===== REAL-TIME REFERRAL VALIDATION =====
@@ -506,7 +584,6 @@
       return;
     }
 
-    // ADMIN INVITE - Always valid
     if (code === ADMIN_INVITE) {
       validationStatus.textContent = '✅ Valid: Admin Invitation';
       validationStatus.className = 'validation-status valid';
@@ -579,8 +656,8 @@
 
     // Check if phone already exists
     try {
-      if (await phoneExists(phone)) {
-        showError('❌ This phone number is already registered.');
+      if (await checkUserExists(phone)) {
+        showError('❌ This phone number is already registered. Please Login.');
         return;
       }
     } catch(e) { showError('⚠️ Phone check error: ' + e.message); return; }
@@ -617,7 +694,7 @@
       const userCred = await auth.createUserWithEmailAndPassword(email, password);
       const user = userCred.user;
 
-      // Save to Realtime Database - ONLY by phone number with balance field
+      // Save to Realtime Database - BALANCE = 0 (not "")
       await db.ref('users/' + phone).set({
         name: name,
         phone: phone,
@@ -625,7 +702,7 @@
         withdrawalPassword: withdraw,
         referCode: referCode,
         invitedBy: invitedBy,
-        balance: "",   // ✅ Added balance field
+        balance: 0,  // ✅ Changed from "" to 0
         createdAt: new Date().toLocaleString('en-IN', { 
           day: '2-digit', month: '2-digit', year: 'numeric',
           hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -635,12 +712,11 @@
 
       saveLoginDetails(phone, password);
 
-      // Show success and redirect to dashboard
       regMessage.innerText = '✅ Registration successful! Redirecting to dashboard...';
       regMessage.className = 'message-box success-msg';
       regMessage.classList.remove('hidden');
 
-      console.log('✅ User registered:', { name, phone, referCode, invitedBy, balance: "" });
+      console.log('✅ User registered:', { name, phone, referCode, invitedBy, balance: 0 });
 
       setTimeout(redirectDashboard, 1500);
 
@@ -714,10 +790,10 @@
 
   console.log('📱 Jio Smart Point');
   console.log('📦 Data saved in Firebase Realtime Database');
-  console.log('🔑 Node saved by phone number only');
-  console.log('💰 Balance field added: ""');
-  console.log('📅 CreatedAt: ' + new Date().toLocaleString('en-IN'));
-  console.log('🚀 Redirect to dashboard after login/register');
+  console.log('🔑 Node saved by phone number');
+  console.log('💰 Balance: 0 (initial)');
+  console.log('👁️ Eye buttons on all password fields');
+  console.log('🔍 Real-time user existence check');
 </script>
 </body>
 </html>
