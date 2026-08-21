@@ -38,52 +38,47 @@
     .header .logo-text .blue { color: #0066cc; }
     .header .logo-text .red { color: #e31b23; }
 
-    /* Recharge Cards */
-    .recharge-cards {
+    /* Page Title */
+    .page-title {
+      font-size: 22px; font-weight: 700; color: #0b2b4a;
+      margin-bottom: 14px;
+    }
+
+    /* Recharge & Withdraw Buttons - Photo jaisa */
+    .action-buttons {
       display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
       margin-bottom: 16px;
     }
-    .recharge-card {
-      background: #fff; border-radius: 16px; padding: 16px;
+    .action-btn {
+      background: #fff; border-radius: 16px; padding: 18px 12px;
       text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
       cursor: pointer; transition: 0.3s; border: 2px solid transparent;
+      text-decoration: none; display: block;
     }
-    .recharge-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
-    .recharge-card.active {
+    .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .action-btn.active {
       border-color: #0066cc;
       background: #eaf2fd;
     }
-    .recharge-card .rc-icon {
+    .action-btn.withdraw-btn {
+      border-color: #1e7e34;
+    }
+    .action-btn.withdraw-btn:hover { border-color: #1e7e34; background: #e6f5ea; }
+    .action-btn .ab-icon {
       font-size: 28px; color: #0066cc; margin-bottom: 4px;
     }
-    .recharge-card .rc-amount {
+    .action-btn.withdraw-btn .ab-icon { color: #1e7e34; }
+    .action-btn .ab-amount {
       font-size: 22px; font-weight: 700; color: #0b2b4a;
     }
-    .recharge-card .rc-label {
+    .action-btn .ab-label {
       font-size: 12px; color: #6c757d;
     }
-
-    /* Withdraw Button */
-    .withdraw-btn {
-      display: inline-block; padding: 8px 20px;
-      background: linear-gradient(135deg, #1e7e34, #155d27);
-      color: #fff; border: none; border-radius: 30px;
-      font-weight: 600; font-size: 14px; cursor: pointer;
-      text-decoration: none; transition: 0.2s;
-    }
-    .withdraw-btn:hover { transform: scale(1.03); }
-
-    .section-divider {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 12px;
-    }
-    .section-divider h2 {
-      font-size: 16px; font-weight: 700; color: #0b2b4a;
-    }
+    .action-btn.withdraw-btn .ab-amount { color: #1e7e34; }
 
     /* Balance Box */
     .balance-box {
-      background: #fff; border-radius: 16px; padding: 16px 18px;
+      background: #fff; border-radius: 16px; padding: 14px 18px;
       margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
       display: flex; justify-content: space-between; align-items: center;
     }
@@ -91,31 +86,35 @@
       font-size: 14px; color: #6c757d; font-weight: 600;
     }
     .balance-box .bb-amount {
-      font-size: 22px; font-weight: 700; color: #0b2b4a;
+      font-size: 20px; font-weight: 700; color: #0b2b4a;
     }
     .balance-box .bb-amount .currency {
-      font-size: 16px; color: #6c757d;
+      font-size: 14px; color: #6c757d;
     }
 
-    /* Amount Input */
-    .amount-input-box {
-      background: #fff; border-radius: 16px; padding: 16px 18px;
-      margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    /* Amount Options - Photo jaisa grid */
+    .amount-options {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 16px;
     }
-    .amount-input-box label {
-      font-size: 14px; font-weight: 600; color: #1e2f40;
-      display: block; margin-bottom: 6px;
+    .amount-option {
+      background: #fff; border-radius: 12px; padding: 14px;
+      text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      cursor: pointer; transition: 0.3s; border: 2px solid transparent;
     }
-    .amount-input-box input {
-      width: 100%; padding: 14px 16px; border: 1.5px solid #dbe1e9;
-      border-radius: 12px; font-size: 18px; font-weight: 700;
-      outline: none; transition: 0.2s; background: #f8f9fc;
+    .amount-option:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .amount-option.active {
+      border-color: #0066cc;
+      background: #eaf2fd;
     }
-    .amount-input-box input:focus {
-      border-color: #0066cc; box-shadow: 0 0 0 3px rgba(0,102,204,0.1);
+    .amount-option .ao-amount {
+      font-size: 20px; font-weight: 700; color: #0b2b4a;
+    }
+    .amount-option .ao-label {
+      font-size: 11px; color: #6c757d;
     }
 
-    /* Pay Gateways */
+    /* Pay Gateways - Photo jaisa */
     .gateway-section {
       background: #fff; border-radius: 16px; padding: 16px 18px;
       margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
@@ -164,7 +163,7 @@
     .gateway-item .gw-status.soon { background: #fff3cd; color: #856404; }
     .gateway-item .gw-status.maintenance { background: #fff0ee; color: #a10f16; }
 
-    /* Pay Button */
+    /* Pay Button - Photo jaisa */
     .pay-btn {
       width: 100%; padding: 16px;
       background: linear-gradient(135deg, #0066cc, #004f9e);
@@ -176,13 +175,12 @@
     .pay-btn:hover { transform: scale(0.98); box-shadow: 0 6px 20px rgba(0,102,204,0.3); }
     .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Info Text */
+    /* Info Text - Photo jaisa */
     .info-text {
       font-size: 12px; color: #6c757d; text-align: center;
       margin-top: 12px; line-height: 1.8;
     }
     .info-text .highlight { color: #e31b23; font-weight: 600; }
-    .info-text .highlight-blue { color: #0066cc; font-weight: 600; }
 
     /* Bottom Navigation */
     .bottom-nav {
@@ -221,17 +219,12 @@
     .toast.success { background: #1e7e34; }
     .toast.error { background: #e31b23; }
 
-    /* Animation for amount */
-    .amount-animate {
-      transition: all 0.5s ease;
-    }
-
     @media (max-width: 400px) {
       .app-container { padding: 10px 12px 80px; }
-      .recharge-cards { gap: 8px; }
-      .recharge-card { padding: 12px; }
-      .recharge-card .rc-amount { font-size: 18px; }
-      .balance-box .bb-amount { font-size: 18px; }
+      .action-btn { padding: 14px 10px; }
+      .action-btn .ab-amount { font-size: 18px; }
+      .action-btn .ab-icon { font-size: 24px; }
+      .amount-option .ao-amount { font-size: 17px; }
     }
   </style>
 </head>
@@ -255,17 +248,20 @@
     <div style="width:36px;"></div>
   </div>
 
-  <!-- Recharge & Withdraw Cards -->
-  <div class="recharge-cards">
-    <div class="recharge-card active" data-amount="560" onclick="selectAmount(560)">
-      <div class="rc-icon"><i class="fas fa-wallet"></i></div>
-      <div class="rc-amount">₹560</div>
-      <div class="rc-label">Recharge</div>
+  <!-- Page Title -->
+  <div class="page-title">Recharge</div>
+
+  <!-- Recharge & Withdraw Buttons - Photo jaisa -->
+  <div class="action-buttons">
+    <div class="action-btn active" onclick="selectAction('recharge')">
+      <div class="ab-icon"><i class="fas fa-wallet"></i></div>
+      <div class="ab-amount">₹560</div>
+      <div class="ab-label">Recharge</div>
     </div>
-    <a href="withdraw.html" class="recharge-card" style="text-decoration:none;border-color:#1e7e34;">
-      <div class="rc-icon" style="color:#1e7e34;"><i class="fas fa-hand-holding-usd"></i></div>
-      <div class="rc-amount" style="color:#1e7e34;">₹2,300</div>
-      <div class="rc-label">Withdraw</div>
+    <a href="withdraw.html" class="action-btn withdraw-btn" style="text-decoration:none;">
+      <div class="ab-icon" style="color:#1e7e34;"><i class="fas fa-hand-holding-usd"></i></div>
+      <div class="ab-amount" style="color:#1e7e34;">₹2,300</div>
+      <div class="ab-label">Withdraw</div>
     </a>
   </div>
 
@@ -275,13 +271,27 @@
     <span class="bb-amount"><span class="currency">₹</span> <span id="userBalance">0.00</span></span>
   </div>
 
-  <!-- Amount Input -->
-  <div class="amount-input-box">
-    <label><i class="fas fa-edit"></i> Please enter the recharge amount</label>
-    <input type="number" id="rechargeAmount" placeholder="Enter amount" value="560" oninput="updatePayAmount()">
+  <!-- Amount Options - Photo jaisa -->
+  <div class="amount-options">
+    <div class="amount-option active" data-amount="560" onclick="selectAmount(560)">
+      <div class="ao-amount">₹560</div>
+      <div class="ao-label">Pay-Top A</div>
+    </div>
+    <div class="amount-option" data-amount="2300" onclick="selectAmount(2300)">
+      <div class="ao-amount">₹2,300</div>
+      <div class="ao-label">Pay-Top A</div>
+    </div>
+    <div class="amount-option" data-amount="5600" onclick="selectAmount(5600)">
+      <div class="ao-amount">₹5,600</div>
+      <div class="ao-label">Pay-Top B</div>
+    </div>
+    <div class="amount-option" data-amount="11200" onclick="selectAmount(11200)">
+      <div class="ao-amount">₹11,200</div>
+      <div class="ao-label">Pay-Top B</div>
+    </div>
   </div>
 
-  <!-- Pay Gateways -->
+  <!-- Pay Gateways - Photo jaisa -->
   <div class="gateway-section">
     <div class="gw-title"><i class="fas fa-credit-card"></i> Select Payment Gateway</div>
     
@@ -313,14 +323,14 @@
     </div>
   </div>
 
-  <!-- Pay Button -->
+  <!-- Pay Button - Photo jaisa -->
   <button class="pay-btn" id="payBtn" onclick="processPayment()">
-    <i class="fas fa-arrow-right"></i> Pay <span id="payAmountDisplay">₹560</span>
+    <i class="fas fa-arrow-right"></i> Pay <span id="payAmountDisplay">₹0</span>
   </button>
 
-  <!-- Info Text -->
+  <!-- Info Text - Photo jaisa -->
   <div class="info-text">
-    <span class="highlight">Minimum top-up: ₹560</span><br>
+    <span class="highlight">Minimum top-up: ₹560 RS</span><br>
     Please obtain the latest UPI account for each top-up.<br>
     Submit your 12-digit UTR number immediately after top-up.
   </div>
@@ -364,7 +374,6 @@
 
   const loadingOverlay = document.getElementById('loadingOverlay');
   const toast = document.getElementById('toast');
-  const rechargeAmount = document.getElementById('rechargeAmount');
   const payAmountDisplay = document.getElementById('payAmountDisplay');
   const payBtn = document.getElementById('payBtn');
   const userBalance = document.getElementById('userBalance');
@@ -382,37 +391,29 @@
     toast.timeout = setTimeout(() => { toast.classList.remove('show'); }, 3000);
   }
 
+  // ===== SELECT ACTION (Recharge/Withdraw) =====
+  function selectAction(action) {
+    if (action === 'recharge') {
+      document.querySelectorAll('.action-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelector('.action-btn').classList.add('active');
+    }
+  }
+
   // ===== SELECT AMOUNT =====
   function selectAmount(amount) {
     currentAmount = amount;
-    rechargeAmount.value = amount;
-    updatePayAmount();
-    document.querySelectorAll('.recharge-card').forEach(card => {
-      card.classList.remove('active');
-    });
-    document.querySelectorAll('.recharge-card').forEach(card => {
-      if (card.dataset.amount == amount) {
-        card.classList.add('active');
+    payAmountDisplay.textContent = '₹' + amount;
+    
+    document.querySelectorAll('.amount-option').forEach(opt => {
+      opt.classList.remove('active');
+      if (opt.dataset.amount == amount) {
+        opt.classList.add('active');
       }
     });
-    // Animate pay button
+    
+    // Animate
     payBtn.style.transform = 'scale(0.95)';
     setTimeout(() => { payBtn.style.transform = 'scale(1)'; }, 200);
-  }
-
-  // ===== UPDATE PAY AMOUNT =====
-  function updatePayAmount() {
-    let val = parseFloat(rechargeAmount.value) || 0;
-    if (val < 0) val = 0;
-    currentAmount = val;
-    payAmountDisplay.textContent = '₹' + val.toFixed(0);
-    // Auto-select card if matches
-    document.querySelectorAll('.recharge-card').forEach(card => {
-      card.classList.remove('active');
-      if (card.dataset.amount == val) {
-        card.classList.add('active');
-      }
-    });
   }
 
   // ===== SELECT GATEWAY =====
@@ -433,7 +434,7 @@
 
   // ===== PROCESS PAYMENT =====
   function processPayment() {
-    const amount = parseFloat(rechargeAmount.value) || 0;
+    const amount = currentAmount;
     
     if (amount < 560) {
       showToast('⚠️ Minimum top-up amount is ₹560', 'error');
@@ -450,30 +451,8 @@
       return;
     }
 
-    // Animate button
-    payBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
-    payBtn.disabled = true;
-
-    // Simulate payment processing with animation
-    setTimeout(() => {
-      // Update balance in Firebase
-      const newBalance = parseFloat(userBalance.textContent) + amount;
-      userBalance.textContent = newBalance.toFixed(2);
-      
-      // Save to Firebase
-      db.ref('users/' + userPhone + '/balance').set(newBalance);
-      
-      payBtn.innerHTML = '<i class="fas fa-check"></i> Payment Successful!';
-      payBtn.style.background = 'linear-gradient(135deg, #1e7e34, #155d27)';
-      
-      showToast('✅ Payment of ₹' + amount + ' successful!', 'success');
-      
-      setTimeout(() => {
-        payBtn.innerHTML = '<i class="fas fa-arrow-right"></i> Pay ₹' + amount.toFixed(0);
-        payBtn.style.background = 'linear-gradient(135deg, #0066cc, #004f9e)';
-        payBtn.disabled = false;
-      }, 2000);
-    }, 1500);
+    // Redirect to gateway page
+    window.location.href = 'gateway.html?amount=' + amount + '&gateway=Pay-Top+A';
   }
 
   // ===== LOAD USER DATA =====
@@ -507,11 +486,14 @@
     });
   }
 
-  // ===== NAVIGATION =====
-  // Home button in bottom nav already links to dashboard.html
+  // Set default amount
+  setTimeout(() => {
+    selectAmount(560);
+  }, 100);
 
   console.log('📱 Jio Smart Point - Recharge');
-  console.log('💳 Pay-Top A active | B & C under maintenance');
+  console.log('💳 Amount: ₹' + currentAmount + ' | Gateway: Pay-Top A');
+  console.log('🚀 Redirect to gateway.html on pay');
 </script>
 </body>
 </html>
