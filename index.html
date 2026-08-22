@@ -692,9 +692,13 @@
         const snapshot = await db.ref('users').orderByChild('referCode').equalTo(invite).once('value');
         if (snapshot.exists()) {
           isValid = true;
-          const data = Object.values(snapshot.val())[0];
+          const usersByKey = snapshot.val();
+          const referrerKey = Object.keys(usersByKey)[0];
+          const data = usersByKey[referrerKey] || {};
           invitedBy = data.name || 'User';
-          referrerPhone = data.phone; // Get referrer's phone
+          // The Firebase user node key is the phone number. Use the key,
+          // not data.phone, so the correct owner node is always updated.
+          referrerPhone = referrerKey;
         }
       } catch(e) { 
         showError('⚠️ Validation error: ' + e.message); 
@@ -742,35 +746,32 @@
         const referrerRef = db.ref('users/' + referrerPhone);
         const referrerSnapshot = await referrerRef.once('value');
 
-        if (referrerSnapshot.exists()) {
-          // Use a Firebase transaction so simultaneous registrations
-          // cannot overwrite each other's teamCount.
-          await referrerRef.child('teamCount').transaction(currentCount => {
-            const count = Number(currentCount || 0);
-            return count + 1;
-          });
-
-          // Also keep the registered members' phone numbers saved.
-          const membersRef = referrerRef.child('teamMembers');
-          await membersRef.transaction(currentMembers => {
-            let members = Array.isArray(currentMembers) ? currentMembers : [];
-
-            if (!members.includes(phone)) {
-              members.push(phone);
-            }
-
-            return members;
-          });
-
-          const updatedSnapshot = await referrerRef.once('value');
-          const updatedData = updatedSnapshot.val() || {};
-
-          console.log(
-            `👥 Referral owner found: ${referrerPhone}. ` +
-            `New account ${phone} registered using ${invite}. ` +
-            `teamCount = ${Number(updatedData.teamCount || 0)}`
-          );
+        if (!referrerSnapshot.exists()) {
+          throw new Error('Referral owner account was not found.');
         }
+
+        // IMPORTANT: increase only the referral owner's teamCount.
+        // Transaction starts from 0 when teamCount does not exist.
+        const countResult = await referrerRef.child('teamCount').transaction(currentCount => {
+          const count = Number(currentCount);
+          return Number.isFinite(count) && count >= 0 ? count + 1 : 1;
+        });
+
+        if (!countResult.committed) {
+          throw new Error('Could not update referral owner teamCount.');
+        }
+
+        // Save this newly registered account in the owner's teamMembers list.
+        await referrerRef.child('teamMembers').transaction(currentMembers => {
+          const members = Array.isArray(currentMembers) ? currentMembers.slice() : [];
+          if (!members.includes(phone)) members.push(phone);
+          return members;
+        });
+
+        console.log(
+          `SUCCESS: ${phone} used referral ${invite}. ` +
+          `Owner=${referrerPhone}, teamCount=${countResult.snapshot.val()}`
+        );
       }
 
       saveLoginDetails(phone, password);
@@ -793,6 +794,8 @@
         msg = 'Password is too weak. Use at least 6 characters.';
       } else if (msg.includes('auth/network-request-failed')) {
         msg = 'Network error. Please check your internet.';
+      } else if (msg.includes('PERMISSION_DENIED') || msg.includes('permission_denied')) {
+        msg = 'Firebase permission denied while updating the referral owner teamCount. Check your Realtime Database Rules.';
       } else {
         msg = msg.replace('Firebase: ', '');
       }
@@ -835,6 +838,8 @@
         msg = 'Wrong password. Please try again.';
       } else if (msg.includes('auth/network-request-failed')) {
         msg = 'Network error. Please check your internet.';
+      } else if (msg.includes('PERMISSION_DENIED') || msg.includes('permission_denied')) {
+        msg = 'Firebase permission denied while updating the referral owner teamCount. Check your Realtime Database Rules.';
       } else {
         msg = msg.replace('Firebase: ', '');
       }
