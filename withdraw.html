@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Withdraw - Jio Smart Point</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body {
+      min-height: 100vh; background: #f0f2f5; padding: 0; margin: 0;
+    }
+
+    .app-container {
+      max-width: 420px; margin: 0 auto; padding: 12px 16px 80px;
+      position: relative; z-index: 1;
+    }
+
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0 12px;
+    }
+    .header .logo-text {
+      font-weight: 700; font-size: 20px; color: #0b2b4a;
+    }
+    .header .logo-text .blue { color: #0066cc; }
+    .header .logo-text .red { color: #e31b23; }
+    .header .back-btn {
+      background: transparent; border: none; font-size: 18px;
+      color: #0066cc; cursor: pointer; padding: 6px 10px;
+      transition: 0.2s; border-radius: 30px;
+      text-decoration: none;
+    }
+    .header .back-btn:hover { background: rgba(0,102,204,0.1); }
+
+    .page-title {
+      font-size: 22px; font-weight: 700; color: #0b2b4a;
+      margin-bottom: 16px;
+    }
+    .page-title i { color: #0066cc; margin-right: 8px; }
+
+    .card-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .card-box .card-title {
+      font-size: 14px; font-weight: 600; color: #0b2b4a;
+      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-box .card-title i { color: #0066cc; }
+
+    .balance-display {
+      text-align: center;
+      padding: 10px 0;
+    }
+    .balance-display .amount {
+      font-size: 36px; font-weight: 700; color: #0b2b4a;
+    }
+    .balance-display .label {
+      font-size: 13px; color: #6c757d;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block; font-size: 13px; font-weight: 600;
+      color: #1e2f40; margin-bottom: 4px;
+    }
+    .form-group label i { color: #0066cc; margin-right: 6px; }
+    .form-group input {
+      width: 100%; padding: 12px 16px; border: 1.5px solid #dbe1e9;
+      border-radius: 12px; font-size: 14px; background: #f8f9fc;
+      transition: 0.2s; outline: none;
+    }
+    .form-group input:focus {
+      border-color: #0066cc; box-shadow: 0 0 0 3px rgba(0,102,204,0.1);
+    }
+
+    .btn-primary {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, #0066cc, #004f9e);
+      color: #fff; border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      transition: 0.2s; display: flex; align-items: center;
+      justify-content: center; gap: 10px;
+    }
+    .btn-primary:hover { transform: scale(0.98); box-shadow: 0 6px 20px rgba(0,102,204,0.3); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-danger { background: linear-gradient(135deg, #e31b23, #b8121a); }
+    .btn-danger:hover { box-shadow: 0 6px 20px rgba(227,27,35,0.3); }
+    .btn-success { background: linear-gradient(135deg, #1e7e34, #155d27); }
+    .btn-success:hover { box-shadow: 0 6px 20px rgba(30,126,52,0.3); }
+
+    .bank-details {
+      background: #f8f9fc;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 8px;
+    }
+    .bank-details .bd-row {
+      display: flex; justify-content: space-between;
+      padding: 4px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #e9edf4;
+    }
+    .bank-details .bd-row:last-child { border-bottom: none; }
+    .bank-details .bd-row .bd-label { color: #6c757d; }
+    .bank-details .bd-row .bd-value { font-weight: 600; color: #0b2b4a; }
+
+    .overlay-alert {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+      background: rgba(30,30,40,0.92); backdrop-filter: blur(8px);
+      color: #fff; padding: 14px 24px; border-radius: 60px; font-size: 15px; font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 9999; max-width: 92%;
+      text-align: center; border-left: 5px solid #e31b23;
+      display: flex; align-items: center; gap: 12px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      opacity: 0; transform: translateX(-50%) translateY(20px); pointer-events: none;
+    }
+    .overlay-alert.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .overlay-alert i { font-size: 22px; color: #ff6b6b; }
+    .overlay-alert.success { border-left-color: #1e7e34; }
+    .overlay-alert.success i { color: #1e7e34; }
+    .overlay-alert .close-alert {
+      background: transparent; border: none; color: #aaa; font-size: 20px; cursor: pointer; padding: 0 6px;
+    }
+    .overlay-alert .close-alert:hover { color: #fff; }
+
+    .forgot-link {
+      text-align: right; margin-top: 6px; font-size: 12px;
+    }
+    .forgot-link a {
+      color: #0066cc; text-decoration: none; font-weight: 600; cursor: pointer;
+    }
+    .forgot-link a:hover { text-decoration: underline; }
+
+    .tax-info {
+      font-size: 12px; color: #6c757d; text-align: center;
+      margin-top: 4px;
+    }
+    .tax-info .highlight { color: #e31b23; font-weight: 600; }
+
+    /* History */
+    .history-item {
+      background: #f8f9fc;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      border-left: 4px solid #0066cc;
+    }
+    .history-item .h-row {
+      display: flex; justify-content: space-between;
+      font-size: 13px;
+      padding: 2px 0;
+    }
+    .history-item .h-row .h-label { color: #6c757d; }
+    .history-item .h-row .h-value { font-weight: 600; color: #0b2b4a; }
+    .history-item .h-status {
+      display: inline-block; padding: 2px 12px; border-radius: 30px;
+      font-size: 11px; font-weight: 600;
+    }
+    .history-item .h-status.success { background: #e6f5ea; color: #1e7e34; }
+    .history-item .h-status.pending { background: #fff3cd; color: #856404; }
+    .history-item .h-status.failed { background: #fff0ee; color: #a10f16; }
+
+    .no-history {
+      text-align: center; color: #6c757d; font-size: 14px;
+      padding: 20px 0;
+    }
+    .no-history i { font-size: 32px; display: block; margin-bottom: 8px; color: #dbe1e9; }
+
+    /* Unbind */
+    .unbind-btn {
+      background: transparent; border: none; color: #e31b23;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      padding: 6px 0;
+      text-decoration: underline;
+    }
+    .unbind-btn:hover { color: #b8121a; }
+
+    /* Unbind Popup */
+    .popup-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+      z-index: 9999; display: none; justify-content: center; align-items: center;
+      padding: 20px;
+    }
+    .popup-overlay.show { display: flex; }
+    .popup-content {
+      background: #fff; border-radius: 24px; max-width: 400px;
+      width: 100%; padding: 24px 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .popup-content .popup-title {
+      font-size: 18px; font-weight: 700; color: #0b2b4a;
+      margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+    }
+    .popup-content .popup-title i { color: #e31b23; }
+    .popup-content .close-popup {
+      float: right; background: transparent; border: none;
+      font-size: 22px; color: #6c757d; cursor: pointer;
+    }
+    .popup-content .close-popup:hover { color: #0b2b4a; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff;
+      display: flex; justify-content: space-around;
+      padding: 8px 0 12px; border-top: 1px solid #e9edf4;
+      max-width: 420px; margin: 0 auto;
+      z-index: 100;
+      box-shadow: 0 -4px 15px rgba(0,0,0,0.05);
+    }
+    .bottom-nav .nav-item {
+      text-align: center; text-decoration: none; color: #6c757d;
+      transition: 0.2s; padding: 4px 12px; border-radius: 30px;
+      flex: 1;
+    }
+    .bottom-nav .nav-item i { font-size: 20px; display: block; margin-bottom: 2px; }
+    .bottom-nav .nav-item span { font-size: 10px; font-weight: 600; }
+    .bottom-nav .nav-item.active { color: #0066cc; }
+    .bottom-nav .nav-item.active i { color: #0066cc; }
+
+    .loading-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.9);
+      display: flex; justify-content: center; align-items: center; z-index: 999;
+      font-size: 20px; font-weight: 600; color: #0066cc; flex-direction: column; gap: 16px;
+    }
+    .loading-overlay i { font-size: 40px; animation: spin 1s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .tab-bar {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .tab-bar .tab {
+      flex: 1; text-align: center; padding: 8px 0;
+      border-radius: 12px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.3s;
+      color: #6c757d; background: #f0f2f5;
+      border: 2px solid transparent;
+    }
+    .tab-bar .tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, #0066cc, #004f9e);
+      border-color: #0066cc;
+    }
+
+    @media (max-width: 400px) {
+      .app-container { padding: 10px 12px 80px; }
+      .balance-display .amount { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <i class="fas fa-spinner"></i><span>Loading...</span>
+</div>
+
+<div class="overlay-alert" id="overlayAlert">
+  <i class="fas fa-exclamation-circle"></i>
+  <span id="alertText">Error message</span>
+  <button class="close-alert" id="closeAlert"><i class="fas fa-times"></i></button>
+</div>
+
+<!-- Unbind Popup -->
+<div class="popup-overlay" id="unbindPopup">
+  <div class="popup-content">
+    <button class="close-popup" id="closeUnbindPopup"><i class="fas fa-times"></i></button>
+    <div class="popup-title"><i class="fas fa-unlink"></i> Unbind Bank Account</div>
+    <div style="color:#6c757d;font-size:13px;margin-bottom:14px;">
+      Enter your ID and withdrawal password to unbind bank account.
+    </div>
+    <div class="form-group">
+      <label><i class="fas fa-user"></i> User ID (Phone)</label>
+      <input type="text" id="unbindPhone" placeholder="Enter your phone number">
+    </div>
+    <div class="form-group">
+      <label><i class="fas fa-lock"></i> Withdrawal Password</label>
+      <input type="password" id="unbindPassword" placeholder="Enter withdrawal password">
+    </div>
+    <button class="btn-primary btn-danger" id="unbindConfirmBtn">
+      <i class="fas fa-unlink"></i> Unbind Bank
+    </button>
+  </div>
+</div>
+
+<div class="app-container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-text">
+      <span class="blue">Jio</span><span class="red">Smart</span> <span style="font-weight:400;color:#0b2b4a;">Point</span>
+    </div>
+    <a href="dashboard.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+  </div>
+
+  <!-- Page Title -->
+  <div class="page-title">
+    <i class="fas fa-hand-holding-usd"></i> Withdraw
+  </div>
+
+  <!-- Balance Card -->
+  <div class="card-box">
+    <div class="card-title"><i class="fas fa-wallet"></i> Balance</div>
+    <div class="balance-display">
+      <div class="amount" id="userBalance">₹0.00</div>
+      <div class="label">Available Balance</div>
+    </div>
+  </div>
+
+  <!-- ===== BANK BINDING SECTION ===== -->
+  <div id="bindBankSection">
+    <div class="card-box">
+      <div class="card-title"><i class="fas fa-university"></i> Bind Bank Account</div>
+      <div style="text-align:center; padding:8px 0 12px; color:#6c757d; font-size:13px;">
+        <i class="fas fa-exclamation-circle" style="color:#f7971e; font-size:20px; display:block; margin-bottom:6px;"></i>
+        Please bind your bank account first to withdraw funds.
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-user"></i> Real Name</label>
+        <input type="text" id="bindRealName" placeholder="Enter your real name">
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-code"></i> IFSC</label>
+        <input type="text" id="bindIfsc" placeholder="Enter IFSC code">
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-university"></i> Bank Account Number</label>
+        <input type="text" id="bindAccNumber" placeholder="Enter Bank Account Number">
+      </div>
+      <button class="btn-primary btn-success" id="bindBankBtn">
+        <i class="fas fa-link"></i> Bind Bank Card
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== WITHDRAW SECTION ===== -->
+  <div id="withdrawSection" style="display:none;">
+    <!-- Bank Details -->
+    <div class="card-box">
+      <div class="card-title">
+        <i class="fas fa-university"></i> Bank Details
+        <button class="unbind-btn" id="unbindBtn" style="margin-left:auto;">
+          <i class="fas fa-unlink"></i> Unbind
+        </button>
+      </div>
+      <div class="bank-details" id="bankDetailsDisplay">
+        <div class="bd-row">
+          <span class="bd-label">Real Name</span>
+          <span class="bd-value" id="displayName">-</span>
+        </div>
+        <div class="bd-row">
+          <span class="bd-label">IFSC</span>
+          <span class="bd-value" id="displayIfsc">-</span>
+        </div>
+        <div class="bd-row">
+          <span class="bd-label">Account Number</span>
+          <span class="bd-value" id="displayAcc">-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Withdraw Form -->
+    <div class="card-box">
+      <div class="card-title"><i class="fas fa-arrow-up"></i> Withdraw</div>
+      <div class="form-group">
+        <label><i class="fas fa-rupee-sign"></i> Amount</label>
+        <input type="number" id="withdrawAmount" placeholder="Enter amount to withdraw">
+        <div class="tax-info">
+          <i class="fas fa-info-circle"></i> 10% tax will be deducted on withdrawal
+        </div>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-lock"></i> Withdrawal Password</label>
+        <input type="password" id="withdrawPassword" placeholder="Enter withdrawal password">
+        <div class="forgot-link">
+          <a id="forgotPasswordLink"><i class="fas fa-question-circle"></i> Forgot Password?</a>
+        </div>
+      </div>
+      <button class="btn-primary" id="withdrawBtn">
+        <i class="fas fa-hand-holding-usd"></i> Withdraw
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== HISTORY SECTION ===== -->
+  <div class="card-box">
+    <div class="card-title"><i class="fas fa-history"></i> Withdrawal History</div>
+    
+    <div class="tab-bar">
+      <div class="tab active" data-tab="all" id="tabAll">All</div>
+      <div class="tab" data-tab="pending" id="tabPending">Pending</div>
+      <div class="tab" data-tab="success" id="tabSuccess">Success</div>
+      <div class="tab" data-tab="failed" id="tabFailed">Failed</div>
+    </div>
+
+    <div id="historyList">
+      <div class="no-history">
+        <i class="fas fa-box-open"></i>
+        No withdrawal history yet
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <a href="dashboard.html" class="nav-item">
+      <i class="fas fa-home"></i><span>Home</span>
+    </a>
+    <a href="share.html" class="nav-item">
+      <i class="fas fa-share-alt"></i><span>Share</span>
+    </a>
+    <a href="team.html" class="nav-item">
+      <i class="fas fa-users"></i><span>Team</span>
+    </a>
+    <a href="profile.html" class="nav-item active">
+      <i class="fas fa-user"></i><span>My</span>
+    </a>
+  </div>
+</div>
+
+<script>
+  // ===== FIREBASE CONFIG =====
+  const firebaseConfig = {
+    apiKey: "AIzaSyBNfSbMd88WwvebNEsqC_UHVDHtdy2tMKI",
+    authDomain: "jio-smart-point.firebaseapp.com",
+    databaseURL: "https://jio-smart-point-default-rtdb.firebaseio.com",
+    projectId: "jio-smart-point",
+    storageBucket: "jio-smart-point.firebasestorage.app",
+    messagingSenderId: "693913286870",
+    appId: "1:693913286870:web:92ed3cf0d46f5e15a7b177",
+    measurementId: "G-J2RN85GVY3"
+  };
+
+  let auth, db;
+  try {
+    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+    auth = firebase.auth();
+    db = firebase.database();
+    console.log('✅ Firebase initialized');
+  } catch (e) { console.error('Firebase error:', e); }
+
+  // DOM
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const overlayAlert = document.getElementById('overlayAlert');
+  const alertText = document.getElementById('alertText');
+  const closeAlert = document.getElementById('closeAlert');
+
+  const bindBankSection = document.getElementById('bindBankSection');
+  const withdrawSection = document.getElementById('withdrawSection');
+  const bindRealName = document.getElementById('bindRealName');
+  const bindIfsc = document.getElementById('bindIfsc');
+  const bindAccNumber = document.getElementById('bindAccNumber');
+  const bindBankBtn = document.getElementById('bindBankBtn');
+  const userBalance = document.getElementById('userBalance');
+  const withdrawAmount = document.getElementById('withdrawAmount');
+  const withdrawPassword = document.getElementById('withdrawPassword');
+  const withdrawBtn = document.getElementById('withdrawBtn');
+  const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+  const historyList = document.getElementById('historyList');
+
+  const displayName = document.getElementById('displayName');
+  const displayIfsc = document.getElementById('displayIfsc');
+  const displayAcc = document.getElementById('displayAcc');
+
+  const unbindBtn = document.getElementById('unbindBtn');
+  const unbindPopup = document.getElementById('unbindPopup');
+  const closeUnbindPopup = document.getElementById('closeUnbindPopup');
+  const unbindPhone = document.getElementById('unbindPhone');
+  const unbindPassword = document.getElementById('unbindPassword');
+  const unbindConfirmBtn = document.getElementById('unbindConfirmBtn');
+
+  const tabAll = document.getElementById('tabAll');
+  const tabPending = document.getElementById('tabPending');
+  const tabSuccess = document.getElementById('tabSuccess');
+  const tabFailed = document.getElementById('tabFailed');
+
+  let currentUser = null;
+  let userData = null;
+  let userPhone = '';
+  let allHistory = [];
+  let currentFilter = 'all';
+
+  // ===== ALERT =====
+  function showAlert(msg, type = 'error') {
+    alertText.textContent = msg;
+    overlayAlert.className = 'overlay-alert show';
+    if (type === 'success') overlayAlert.classList.add('success');
+    else overlayAlert.classList.remove('success');
+    clearTimeout(window.alertTimeout);
+    window.alertTimeout = setTimeout(() => {
+      overlayAlert.classList.remove('show');
+    }, 5000);
+  }
+  closeAlert.addEventListener('click', () => overlayAlert.classList.remove('show'));
+
+  // ===== CHECK AUTH =====
+  if (auth) {
+    auth.onAuthStateChanged(async function(user) {
+      loadingOverlay.style.display = 'none';
+      if (!user) { window.location.href = 'index.html'; return; }
+      currentUser = user;
+      userPhone = user.email.replace('@jiosmartpoint.local', '');
+      await loadUserData();
+    });
+  }
+
+  // ===== LOAD USER DATA =====
+  async function loadUserData() {
+    try {
+      const snapshot = await db.ref('users/' + userPhone).once('value');
+      if (snapshot.exists()) {
+        userData = snapshot.val();
+        updateUI();
+        loadHistory();
+      }
+    } catch(e) {
+      console.error('Load user error:', e);
+    }
+  }
+
+  // ===== UPDATE UI =====
+  function updateUI() {
+    if (!userData) return;
+    const balance = userData.balance || 0;
+    userBalance.textContent = '₹' + balance.toFixed(2);
+
+    const hasBank = userData.bankName && userData.bankIfsc && userData.bankAccount;
+
+    if (hasBank) {
+      bindBankSection.style.display = 'none';
+      withdrawSection.style.display = 'block';
+      displayName.textContent = userData.bankName;
+      displayIfsc.textContent = userData.bankIfsc;
+      displayAcc.textContent = userData.bankAccount;
+    } else {
+      bindBankSection.style.display = 'block';
+      withdrawSection.style.display = 'none';
+    }
+  }
+
+  // ===== LOAD HISTORY =====
+  async function loadHistory() {
+    try {
+      const snapshot = await db.ref('transactions/' + userPhone).once('value');
+      if (snapshot.exists()) {
+        allHistory = Object.values(snapshot.val()).reverse();
+        renderHistory();
+      } else {
+        allHistory = [];
+        renderHistory();
+      }
+    } catch(e) {
+      console.error('Load history error:', e);
+    }
+  }
+
+  function renderHistory() {
+    let filtered = allHistory;
+    if (currentFilter === 'pending') {
+      filtered = allHistory.filter(h => h.status === 'pending');
+    } else if (currentFilter === 'success') {
+      filtered = allHistory.filter(h => h.status === 'success');
+    } else if (currentFilter === 'failed') {
+      filtered = allHistory.filter(h => h.status === 'failed');
+    }
+
+    if (filtered.length === 0) {
+      historyList.innerHTML = `
+        <div class="no-history">
+          <i class="fas fa-box-open"></i>
+          No ${currentFilter !== 'all' ? currentFilter : ''} withdrawals found
+        </div>
+      `;
+      return;
+    }
+
+    historyList.innerHTML = filtered.map((item, index) => `
+      <div class="history-item">
+        <div class="h-row">
+          <span class="h-label">Amount</span>
+          <span class="h-value">₹${item.amount || 0}</span>
+        </div>
+        <div class="h-row">
+          <span class="h-label">Tax (10%)</span>
+          <span class="h-value">₹${(item.tax || 0).toFixed(2)}</span>
+        </div>
+        <div class="h-row">
+          <span class="h-label">Final Amount</span>
+          <span class="h-value">₹${(item.finalAmount || 0).toFixed(2)}</span>
+        </div>
+        <div class="h-row">
+          <span class="h-label">Date</span>
+          <span class="h-value">${item.timestamp || 'N/A'}</span>
+        </div>
+        <div class="h-row" style="margin-top:4px;">
+          <span class="h-label">Status</span>
+          <span class="h-status ${item.status || 'pending'}">${(item.status || 'pending').toUpperCase()}</span>
+        </div>
+        ${item.reason ? `<div class="h-row"><span class="h-label">Reason</span><span class="h-value" style="color:#e31b23;font-size:12px;">${item.reason}</span></div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  // ===== TABS =====
+  function switchTab(tab) {
+    [tabAll, tabPending, tabSuccess, tabFailed].forEach(t => t.classList.remove('active'));
+    if (tab === 'all') tabAll.classList.add('active');
+    else if (tab === 'pending') tabPending.classList.add('active');
+    else if (tab === 'success') tabSuccess.classList.add('active');
+    else if (tab === 'failed') tabFailed.classList.add('active');
+    currentFilter = tab;
+    renderHistory();
+  }
+
+  tabAll.addEventListener('click', () => switchTab('all'));
+  tabPending.addEventListener('click', () => switchTab('pending'));
+  tabSuccess.addEventListener('click', () => switchTab('success'));
+  tabFailed.addEventListener('click', () => switchTab('failed'));
+
+  // ===== BIND BANK =====
+  bindBankBtn.addEventListener('click', async function() {
+    const name = bindRealName.value.trim();
+    const ifsc = bindIfsc.value.trim().toUpperCase();
+    const acc = bindAccNumber.value.trim();
+
+    if (!name || !ifsc || !acc) { showAlert('⚠️ Please fill all bank details.'); return; }
+    if (ifsc.length < 4) { showAlert('⚠️ Please enter a valid IFSC code.'); return; }
+    if (acc.length < 6) { showAlert('⚠️ Please enter a valid account number.'); return; }
+
+    bindBankBtn.disabled = true;
+    bindBankBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Binding...';
+
+    try {
+      await db.ref('users/' + userPhone).update({
+        bankName: name,
+        bankIfsc: ifsc,
+        bankAccount: acc
+      });
+      userData.bankName = name;
+      userData.bankIfsc = ifsc;
+      userData.bankAccount = acc;
+      updateUI();
+      showAlert('✅ Bank account bound successfully!', 'success');
+    } catch(e) { showAlert('❌ Error: ' + e.message); }
+
+    bindBankBtn.innerHTML = '<i class="fas fa-link"></i> Bind Bank Card';
+    bindBankBtn.disabled = false;
+  });
+
+  // ===== WITHDRAW =====
+  withdrawBtn.addEventListener('click', async function() {
+    const amount = parseFloat(withdrawAmount.value);
+    const password = withdrawPassword.value.trim();
+
+    if (!amount || amount <= 0) { showAlert('⚠️ Please enter a valid amount.'); return; }
+    if (!password) { showAlert('⚠️ Please enter your withdrawal password.'); return; }
+
+    const currentBalance = userData.balance || 0;
+    if (amount > currentBalance) {
+      showAlert('❌ Insufficient balance. Available: ₹' + currentBalance.toFixed(2));
+      return;
+    }
+
+    if (password !== userData.withdrawalPassword) {
+      showAlert('❌ Wrong withdrawal password!');
+      return;
+    }
+
+    const tax = amount * 0.10;
+    const finalAmount = amount - tax;
+    if (finalAmount <= 0) {
+      showAlert('❌ Amount too small. Minimum withdrawal after tax is ₹1.');
+      return;
+    }
+
+    withdrawBtn.disabled = true;
+    withdrawBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+    try {
+      // Add pending transaction
+      const txRef = db.ref('transactions/' + userPhone);
+      const txSnapshot = await txRef.once('value');
+      let transactions = txSnapshot.exists() ? Object.values(txSnapshot.val()) : [];
+      const newTx = {
+        type: 'withdraw',
+        amount: amount,
+        tax: tax,
+        finalAmount: finalAmount,
+        bankName: userData.bankName,
+        bankAccount: userData.bankAccount,
+        bankIfsc: userData.bankIfsc,
+        status: 'pending',
+        timestamp: new Date().toLocaleString()
+      };
+      transactions.push(newTx);
+      await txRef.set(transactions);
+
+      // Also save to admin withdraw requests
+      const adminRef = db.ref('admin/withdrawRequests');
+      const adminSnapshot = await adminRef.once('value');
+      let adminData = adminSnapshot.exists() ? adminSnapshot.val() : {};
+      const adminKeys = Object.keys(adminData);
+      const newAdminKey = adminKeys.length > 0 ? (parseInt(adminKeys[adminKeys.length - 1]) + 1).toString() : '0';
+
+      await db.ref('admin/withdrawRequests/' + newAdminKey).set({
+        phone: userPhone,
+        name: userData.name || 'User',
+        amount: amount,
+        tax: tax,
+        finalAmount: finalAmount,
+        bankName: userData.bankName,
+        bankIfsc: userData.bankIfsc,
+        bankAccount: userData.bankAccount,
+        status: 'pending',
+        timestamp: new Date().toLocaleString()
+      });
+
+      allHistory = transactions.reverse();
+      renderHistory();
+      showAlert('✅ Withdrawal request submitted! Waiting for approval.', 'success');
+      withdrawAmount.value = '';
+      withdrawPassword.value = '';
+
+    } catch(e) {
+      showAlert('❌ Error: ' + e.message);
+    }
+
+    withdrawBtn.disabled = false;
+    withdrawBtn.innerHTML = '<i class="fas fa-hand-holding-usd"></i> Withdraw';
+  });
+
+  // ===== FORGOT PASSWORD =====
+  forgotPasswordLink.addEventListener('click', function(e) {
+    e.preventDefault();
+    window.open('https://t.me/jiocustomercare', '_blank');
+  });
+
+  // ===== UNBIND BANK =====
+  unbindBtn.addEventListener('click', function() {
+    unbindPopup.classList.add('show');
+    unbindPhone.value = userPhone;
+    unbindPassword.value = '';
+  });
+
+  closeUnbindPopup.addEventListener('click', function() {
+    unbindPopup.classList.remove('show');
+  });
+
+  unbindConfirmBtn.addEventListener('click', async function() {
+    const phone = unbindPhone.value.trim();
+    const password = unbindPassword.value.trim();
+
+    if (!phone || !password) { showAlert('⚠️ Please fill all fields.'); return; }
+    if (phone !== userPhone) { showAlert('❌ Phone number does not match.'); return; }
+    if (password !== userData.withdrawalPassword) {
+      showAlert('❌ Wrong withdrawal password!');
+      return;
+    }
+
+    unbindConfirmBtn.disabled = true;
+    unbindConfirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+    try {
+      await db.ref('users/' + userPhone).update({
+        bankName: '',
+        bankIfsc: '',
+        bankAccount: ''
+      });
+      userData.bankName = '';
+      userData.bankIfsc = '';
+      userData.bankAccount = '';
+      updateUI();
+      unbindPopup.classList.remove('show');
+      showAlert('✅ Bank account unbound successfully!', 'success');
+    } catch(e) {
+      showAlert('❌ Error: ' + e.message);
+    }
+
+    unbindConfirmBtn.disabled = false;
+    unbindConfirmBtn.innerHTML = '<i class="fas fa-unlink"></i> Unbind Bank';
+  });
+
+  console.log('💰 Withdraw Page - Jio Smart Point');
+  console.log('🏦 Bank binding required before withdrawal');
+  console.log('💰 10% tax deducted on each withdrawal');
+  console.log('📋 Withdrawal history with status tracking');
+</script>
+</body>
+</html>

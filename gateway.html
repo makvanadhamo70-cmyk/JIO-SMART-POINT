@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Payment - Jio Smart Point</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body {
+      min-height: 100vh; background: #1a0a0a; padding: 0; margin: 0;
+      background: linear-gradient(145deg, #1a0a0a 0%, #3d1a1a 50%, #2d1010 100%);
+      display: flex; justify-content: center; align-items: center;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image: url('bg-pattern.png');
+      background-size: cover;
+      background-position: center;
+      opacity: 0.08;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-container {
+      max-width: 420px; margin: 0 auto; padding: 20px 16px 30px;
+      position: relative; z-index: 1;
+      width: 100%;
+    }
+
+    .logo-header {
+      text-align: center;
+      padding: 10px 0 20px;
+    }
+    .logo-header .logo-text {
+      font-weight: 700; font-size: 24px; color: #fff;
+    }
+    .logo-header .logo-text .blue { color: #4d8fcc; }
+    .logo-header .logo-text .red { color: #e65a5a; }
+    .logo-header .sub-text {
+      font-size: 13px; color: rgba(255,255,255,0.5);
+      margin-top: 2px;
+    }
+
+    .payment-amount {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .payment-amount .pa-label {
+      font-size: 14px; color: rgba(255,255,255,0.5);
+    }
+    .payment-amount .pa-amount {
+      font-size: 36px; font-weight: 700; color: #ffd700;
+      text-shadow: 0 0 30px rgba(255,215,0,0.15);
+    }
+
+    .timer-box {
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .timer-box .timer {
+      font-size: 30px; font-weight: 700; color: #ff6b6b;
+      font-family: monospace;
+      text-shadow: 0 0 20px rgba(255,107,107,0.2);
+    }
+    .timer-box .timer-label {
+      font-size: 12px; color: rgba(255,255,255,0.4);
+    }
+    .timer-box.expired .timer {
+      color: #6c757d;
+    }
+
+    .alert-box {
+      background: rgba(255,193,7,0.15);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      border-left: 4px solid #ffc107;
+      font-size: 13px;
+      color: #ffd700;
+      display: none;
+      border: 1px solid rgba(255,193,7,0.1);
+    }
+    .alert-box.show { display: block; }
+    .alert-box i { margin-right: 8px; }
+
+    .qr-section {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      text-align: center;
+    }
+    .qr-section .qr-title {
+      font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.7);
+      margin-bottom: 10px;
+    }
+    .qr-section .qr-title i { color: #ffd700; margin-right: 6px; }
+    .qr-section .qr-image-wrapper {
+      position: relative;
+      display: inline-block;
+      cursor: pointer;
+    }
+    .qr-section .qr-image-wrapper a {
+      display: block;
+    }
+    .qr-section .qr-image-wrapper .qr-image {
+      width: 200px; height: 200px;
+      object-fit: contain;
+      display: block;
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 8px;
+      margin: 0 auto;
+    }
+    .qr-section .qr-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .qr-section .qr-actions button {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qr-section .qr-actions button:hover {
+      background: rgba(255,255,255,0.15);
+    }
+    .qr-section .qr-actions button i { color: #ffd700; }
+
+    .upi-id-box {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.05);
+      padding: 10px 16px;
+      border-radius: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .upi-id-box .upi-id {
+      font-size: 16px; font-weight: 600; color: #fff;
+      font-family: monospace;
+    }
+    .upi-id-box .copy-btn {
+      background: #4d8fcc; color: #fff; border: none;
+      padding: 6px 14px; border-radius: 30px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: 0.2s;
+    }
+    .upi-id-box .copy-btn:hover { background: #3a7ab5; }
+    .upi-id-box .paid-amount {
+      width: 100%;
+      margin-top: 4px;
+      font-size: 14px;
+      color: #ffd700;
+      font-weight: 600;
+    }
+
+    .utr-section {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .utr-section .utr-label {
+      font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.7);
+      margin-bottom: 8px;
+    }
+    .utr-section .utr-label i { color: #ffd700; margin-right: 6px; }
+    .utr-section .utr-input-group {
+      display: flex; gap: 10px;
+    }
+    .utr-section .utr-input-group input {
+      flex: 1; padding: 12px 16px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      font-size: 14px; outline: none;
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+    }
+    .utr-section .utr-input-group input::placeholder {
+      color: rgba(255,255,255,0.3);
+    }
+    .utr-section .utr-input-group input:focus {
+      border-color: #4d8fcc;
+      box-shadow: 0 0 0 3px rgba(77,143,204,0.15);
+    }
+    .utr-section .utr-input-group button {
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #1e7e34, #155d27);
+      color: #fff; border: none; border-radius: 12px;
+      font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .utr-section .utr-input-group button:hover { transform: scale(0.98); }
+    .utr-section .utr-input-group button:disabled {
+      opacity: 0.5; cursor: not-allowed;
+    }
+
+    .info-text {
+      font-size: 12px; color: rgba(255,255,255,0.4);
+      text-align: center;
+      margin-top: 12px; line-height: 1.8;
+    }
+    .info-text .highlight { color: #ff6b6b; font-weight: 600; }
+
+    .toast {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.9);
+      color: #fff; padding: 12px 24px;
+      border-radius: 30px; font-size: 14px; font-weight: 600;
+      z-index: 99999; opacity: 0; transition: opacity 0.3s;
+      max-width: 90%;
+      backdrop-filter: blur(10px);
+    }
+    .toast.show { opacity: 1; }
+    .toast.success { background: rgba(30,126,52,0.9); }
+    .toast.error { background: rgba(227,27,35,0.9); }
+
+    .loading-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(4px);
+      display: flex; justify-content: center; align-items: center; z-index: 999;
+      font-size: 20px; font-weight: 600; color: #ffd700;
+      flex-direction: column; gap: 16px;
+    }
+    .loading-overlay i { font-size: 40px; animation: spin 1s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    @media (max-width: 400px) {
+      .app-container { padding: 15px 12px 20px; }
+      .qr-section .qr-image-wrapper .qr-image { width: 150px; height: 150px; }
+      .payment-amount .pa-amount { font-size: 28px; }
+      .qr-actions button { font-size: 12px; padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <i class="fas fa-spinner"></i><span>Loading...</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="app-container">
+  <!-- Logo Header -->
+  <div class="logo-header">
+    <div class="logo-text">
+      <span class="blue">Jio</span><span class="red">Smart</span> <span style="font-weight:400;color:#fff;">Point</span>
+    </div>
+    <div class="sub-text">Secure Payment Gateway</div>
+  </div>
+
+  <!-- Payment Amount -->
+  <div class="payment-amount">
+    <div class="pa-label">Payment Amount</div>
+    <div class="pa-amount" id="payAmount">₹0</div>
+  </div>
+
+  <!-- Alert Box -->
+  <div class="alert-box" id="amountAlert">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span id="alertMessage">Amount changed</span>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-box" id="timerBox">
+    <div class="timer" id="timerDisplay">08:00</div>
+    <div class="timer-label">Time remaining to complete payment</div>
+  </div>
+
+  <!-- QR & UPI Section -->
+  <div class="qr-section">
+    <div class="qr-title"><i class="fas fa-qrcode"></i> Direct Transfer</div>
+    <div class="qr-image-wrapper">
+      <a id="qrLink" href="#" target="_blank">
+        <img src="" alt="QR Code" class="qr-image" id="qrImage" onerror="this.style.display='none'">
+      </a>
+    </div>
+    <div class="qr-actions">
+      <button onclick="downloadQR()"><i class="fas fa-download"></i> Download QR</button>
+    </div>
+    <div class="upi-id-box">
+      <span class="upi-id" id="upiIdDisplay">upi@bank</span>
+      <button class="copy-btn" onclick="copyUPI()"><i class="fas fa-copy"></i> Copy</button>
+      <div class="paid-amount" id="paidAmountDisplay">Amount: ₹0</div>
+    </div>
+  </div>
+
+  <!-- UTR Submission -->
+  <div class="utr-section">
+    <div class="utr-label"><i class="fas fa-receipt"></i> Submit UTR Number</div>
+    <div class="utr-input-group">
+      <input type="text" id="utrInput" placeholder="Enter 12-digit UTR" maxlength="12">
+      <button id="submitUtrBtn" onclick="submitUTR()">Submit</button>
+    </div>
+  </div>
+
+  <!-- Info Text -->
+  <div class="info-text">
+    <span class="highlight">Payment can only be made once. Hit the payments are not valid!</span><br>
+    1. Transfer ₹<span id="amountForInfo">0</span> to the following UPI<br>
+    2. Submit Ref No/Reference No/UTR
+  </div>
+</div>
+
+<script>
+  // ===== FIREBASE CONFIG =====
+  const firebaseConfig = {
+    apiKey: "AIzaSyBNfSbMd88WwvebNEsqC_UHVDHtdy2tMKI",
+    authDomain: "jio-smart-point.firebaseapp.com",
+    databaseURL: "https://jio-smart-point-default-rtdb.firebaseio.com",
+    projectId: "jio-smart-point",
+    storageBucket: "jio-smart-point.firebasestorage.app",
+    messagingSenderId: "693913286870",
+    appId: "1:693913286870:web:92ed3cf0d46f5e15a7b177",
+    measurementId: "G-J2RN85GVY3"
+  };
+
+  let auth, db;
+  try {
+    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+    auth = firebase.auth();
+    db = firebase.database();
+  } catch (e) { console.error('Firebase error:', e); }
+
+  // DOM
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const toast = document.getElementById('toast');
+  const payAmount = document.getElementById('payAmount');
+  const amountForInfo = document.getElementById('amountForInfo');
+  const paidAmountDisplay = document.getElementById('paidAmountDisplay');
+  const timerDisplay = document.getElementById('timerDisplay');
+  const timerBox = document.getElementById('timerBox');
+  const qrImage = document.getElementById('qrImage');
+  const qrLink = document.getElementById('qrLink');
+  const upiIdDisplay = document.getElementById('upiIdDisplay');
+  const utrInput = document.getElementById('utrInput');
+  const submitBtn = document.getElementById('submitUtrBtn');
+  const amountAlert = document.getElementById('amountAlert');
+  const alertMessage = document.getElementById('alertMessage');
+
+  let requestedAmount = 0;
+  let finalAmount = 0;
+  let selectedGateway = null;
+  let timerInterval = null;
+  let timeLeft = 480;
+  let userPhone = '';
+
+  function showToast(msg, type = 'success') {
+    toast.textContent = msg;
+    toast.className = 'toast ' + type + ' show';
+    clearTimeout(toast.timeout);
+    toast.timeout = setTimeout(() => { toast.classList.remove('show'); }, 3000);
+  }
+
+  function copyUPI() {
+    const upi = upiIdDisplay.textContent;
+    navigator.clipboard.writeText(upi).then(() => {
+      showToast('✅ UPI ID copied!', 'success');
+    }).catch(() => {
+      const textArea = document.createElement('textarea');
+      textArea.value = upi;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      textArea.remove();
+      showToast('✅ UPI ID copied!', 'success');
+    });
+  }
+
+  function downloadQR() {
+    const imgSrc = qrImage.src;
+    if (!imgSrc || imgSrc === '') {
+      showToast('⚠️ No QR code available to download.', 'error');
+      return;
+    }
+    // Create a temporary link
+    const link = document.createElement('a');
+    link.download = 'qr-code.png';
+    link.href = imgSrc;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('✅ QR code downloaded!', 'success');
+  }
+
+  function startTimer() {
+    timeLeft = 480;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimerDisplay();
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        timerBox.classList.add('expired');
+        submitBtn.disabled = true;
+        showToast('⏳ Payment time expired! Please try again.', 'error');
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const mins = Math.floor(timeLeft / 60);
+    const secs = timeLeft % 60;
+    timerDisplay.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+  }
+
+  async function loadGateway(amount) {
+    loadingOverlay.style.display = 'flex';
+    try {
+      const snapshot = await db.ref('gateways').once('value');
+      if (!snapshot.exists()) {
+        showToast('❌ No payment gateway available. Contact admin.', 'error');
+        loadingOverlay.style.display = 'none';
+        return;
+      }
+
+      const gateways = snapshot.val();
+      const gatewayList = Object.keys(gateways).map(key => ({ id: key, ...gateways[key] }));
+
+      let matching = gatewayList.filter(g => g.amount === amount);
+
+      if (matching.length > 0) {
+        const randomIndex = Math.floor(Math.random() * matching.length);
+        selectedGateway = matching[randomIndex];
+        finalAmount = amount;
+        amountAlert.classList.remove('show');
+      } else {
+        const available = gatewayList.filter(g => g.amount > 0);
+        if (available.length === 0) {
+          showToast('❌ No valid gateway configured. Contact admin.', 'error');
+          loadingOverlay.style.display = 'none';
+          return;
+        }
+        available.sort((a, b) => a.amount - b.amount);
+        selectedGateway = available[0];
+        finalAmount = selectedGateway.amount;
+
+        alertMessage.textContent = `Requested amount ₹${amount} not available. You will pay ₹${finalAmount} instead.`;
+        amountAlert.classList.add('show');
+      }
+
+      payAmount.textContent = '₹' + finalAmount;
+      amountForInfo.textContent = finalAmount;
+      paidAmountDisplay.textContent = 'Amount: ₹' + finalAmount;
+
+      // Set QR image
+      const qrSrc = selectedGateway.qrUrl || '';
+      qrImage.src = qrSrc;
+      qrImage.style.display = qrSrc ? 'block' : 'none';
+      
+      // Set redirect link if exists
+      if (selectedGateway.redirectLink) {
+        qrLink.href = selectedGateway.redirectLink;
+        qrLink.style.cursor = 'pointer';
+      } else {
+        qrLink.href = '#';
+        qrLink.style.cursor = 'default';
+      }
+
+      upiIdDisplay.textContent = selectedGateway.upiId || 'N/A';
+
+      sessionStorage.setItem('currentGatewayId', selectedGateway.id);
+
+    } catch(e) {
+      showToast('❌ Error loading gateway: ' + e.message, 'error');
+    }
+    loadingOverlay.style.display = 'none';
+  }
+
+  function getAmountFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const amt = parseFloat(params.get('amount'));
+    if (!isNaN(amt) && amt > 0) {
+      requestedAmount = amt;
+    } else {
+      requestedAmount = 560;
+    }
+  }
+
+  async function submitUTR() {
+    const utr = utrInput.value.trim();
+    if (utr.length !== 12 || isNaN(utr)) {
+      showToast('⚠️ Please enter a valid 12-digit UTR number.', 'error');
+      return;
+    }
+
+    if (!selectedGateway) {
+      showToast('⚠️ No gateway selected. Please refresh.', 'error');
+      return;
+    }
+
+    if (timeLeft <= 0) {
+      showToast('⏳ Payment time expired!', 'error');
+      return;
+    }
+
+    const user = auth.currentUser;
+    if (!user) {
+      showToast('⚠️ Please login first.', 'error');
+      window.location.href = 'index.html';
+      return;
+    }
+    userPhone = user.email.replace('@jiosmartpoint.local', '');
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+    try {
+      const ref = db.ref('rechargeHistory/' + userPhone);
+      const snapshot = await ref.once('value');
+      let history = snapshot.exists() ? Object.values(snapshot.val()) : [];
+
+      const newEntry = {
+        amount: finalAmount,
+        originalAmount: requestedAmount,
+        gateway: selectedGateway.upiId || 'Pay-Top',
+        gatewayId: selectedGateway.id,
+        qrUrl: selectedGateway.qrUrl || '',
+        upiId: selectedGateway.upiId || '',
+        redirectLink: selectedGateway.redirectLink || '',
+        status: 'pending',
+        utr: utr,
+        timestamp: new Date().toLocaleString(),
+        amountChanged: (finalAmount !== requestedAmount)
+      };
+
+      history.push(newEntry);
+      await ref.set(history);
+
+      showToast('✅ UTR submitted! Waiting for admin approval.', 'success');
+      setTimeout(() => {
+        window.location.href = 'recharge.html';
+      }, 2000);
+
+    } catch(e) {
+      showToast('❌ Error: ' + e.message, 'error');
+    }
+
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = 'Submit';
+  }
+
+  async function init() {
+    getAmountFromUrl();
+    await loadGateway(requestedAmount);
+    startTimer();
+
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        window.location.href = 'index.html';
+      }
+    });
+  }
+
+  init();
+
+  console.log('📱 Payment Gateway');
+  console.log('💰 Requested: ₹' + requestedAmount + ', Final: ₹' + finalAmount);
+  console.log('🏦 Gateway: ' + (selectedGateway ? selectedGateway.upiId : 'N/A'));
+</script>
+</body>
+</html>
