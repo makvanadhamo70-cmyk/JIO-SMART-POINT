@@ -43,7 +43,6 @@
     }
     .page-title i { color: #0066cc; margin-right: 8px; }
 
-    /* Referral Image / Illustration */
     .referral-image {
       background: linear-gradient(145deg, #0066cc, #004f9e);
       border-radius: 20px;
@@ -117,7 +116,6 @@
       z-index: 1;
     }
 
-    /* Link Box */
     .link-box {
       background: #fff;
       border-radius: 16px;
@@ -164,7 +162,6 @@
     .link-box .lb-input-group button:hover { transform: scale(0.97); }
     .link-box .lb-input-group button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Invitation Code Display */
     .invite-code-box {
       background: #fff;
       border-radius: 16px;
@@ -186,7 +183,6 @@
       letter-spacing: 2px;
     }
 
-    /* Commission Levels */
     .commission-box {
       background: #fff;
       border-radius: 16px;
@@ -218,7 +214,6 @@
     .commission-item .c-percent.level2 { color: #f7971e; }
     .commission-item .c-percent.level3 { color: #0066cc; }
 
-    /* Team Building Message */
     .team-message {
       background: linear-gradient(145deg, #eaf2fd, #dbe9f7);
       border-radius: 16px;
@@ -233,7 +228,6 @@
     }
     .team-message p i { color: #0066cc; margin-right: 6px; }
 
-    /* Bottom Navigation */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0;
       background: #fff;
@@ -407,7 +401,10 @@
   // ===== COPY LINK =====
   function copyLink() {
     const text = referralLink.value;
-    if (!text) { showToast('⚠️ No link to copy.', 'error'); return; }
+    if (!text || text === 'No referral code found') {
+      showToast('⚠️ No link to copy.', 'error');
+      return;
+    }
     navigator.clipboard.writeText(text).then(() => {
       showToast('✅ Link copied! Share with friends.', 'success');
     }).catch(() => {
@@ -436,6 +433,7 @@
         // Update UI
         if (userReferCode) {
           inviteCodeDisplay.textContent = userReferCode;
+          // Generate full referral link
           const baseUrl = window.location.origin;
           const fullLink = baseUrl + '/index.html?invite=' + userReferCode;
           referralLink.value = fullLink;
@@ -443,6 +441,9 @@
           inviteCodeDisplay.textContent = '------';
           referralLink.value = 'No referral code found';
         }
+      } else {
+        inviteCodeDisplay.textContent = '------';
+        referralLink.value = 'User data not found';
       }
     } catch(e) {
       console.log('Load user data error:', e);
