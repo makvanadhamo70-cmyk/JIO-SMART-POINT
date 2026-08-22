@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Team - Jio Smart Point</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body {
+      min-height: 100vh; background: #f0f2f5; padding: 0; margin: 0;
+    }
+
+    .app-container {
+      max-width: 420px; margin: 0 auto; padding: 12px 16px 80px;
+      position: relative; z-index: 1;
+    }
+
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0 12px;
+    }
+    .header .logo-text {
+      font-weight: 700; font-size: 20px; color: #0b2b4a;
+    }
+    .header .logo-text .blue { color: #0066cc; }
+    .header .logo-text .red { color: #e31b23; }
+    .header .back-btn {
+      background: transparent; border: none; font-size: 18px;
+      color: #0066cc; cursor: pointer; padding: 6px 10px;
+      transition: 0.2s; border-radius: 30px;
+      text-decoration: none;
+    }
+    .header .back-btn:hover { background: rgba(0,102,204,0.1); }
+
+    .page-title {
+      font-size: 22px; font-weight: 700; color: #0b2b4a;
+      margin-bottom: 16px;
+    }
+    .page-title i { color: #0066cc; margin-right: 8px; }
+
+    .user-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .user-card .uc-avatar {
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0066cc, #004f9e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .user-card .uc-info {
+      flex: 1;
+    }
+    .user-card .uc-info .uc-phone {
+      font-size: 16px;
+      font-weight: 600;
+      color: #0b2b4a;
+      font-family: monospace;
+    }
+    .user-card .uc-info .uc-label {
+      font-size: 12px;
+      color: #6c757d;
+    }
+    .user-card .uc-info .uc-team-recharge {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e7e34;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px 14px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .stat-box .sb-number {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0b2b4a;
+    }
+    .stat-box .sb-label {
+      font-size: 13px;
+      color: #6c757d;
+      margin-top: 2px;
+    }
+    .stat-box .sb-number.green { color: #1e7e34; }
+    .stat-box .sb-number.blue { color: #0066cc; }
+
+    .stats-table {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .stats-table .st-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f2f5;
+    }
+    .stats-table .st-row:last-child { border-bottom: none; }
+    .stats-table .st-row .st-label {
+      font-size: 14px;
+      color: #6c757d;
+    }
+    .stats-table .st-row .st-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0b2b4a;
+    }
+    .stats-table .st-row .st-value.green { color: #1e7e34; }
+    .stats-table .st-row .st-value.blue { color: #0066cc; }
+
+    .team-list-section {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .team-list-section .tl-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0b2b4a;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .team-list-section .tl-title i { color: #0066cc; }
+    .team-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f2f5;
+    }
+    .team-item:last-child { border-bottom: none; }
+    .team-item .ti-phone {
+      font-size: 14px;
+      font-weight: 500;
+      color: #0b2b4a;
+      font-family: monospace;
+    }
+    .team-item .ti-recharge {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e7e34;
+    }
+    .no-team {
+      text-align: center;
+      color: #6c757d;
+      font-size: 14px;
+      padding: 16px 0;
+    }
+    .no-team i { font-size: 28px; display: block; margin-bottom: 6px; color: #dbe1e9; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff;
+      display: flex; justify-content: space-around;
+      padding: 8px 0 12px; border-top: 1px solid #e9edf4;
+      max-width: 420px; margin: 0 auto;
+      z-index: 100;
+      box-shadow: 0 -4px 15px rgba(0,0,0,0.05);
+    }
+    .bottom-nav .nav-item {
+      text-align: center; text-decoration: none; color: #6c757d;
+      transition: 0.2s; padding: 4px 12px; border-radius: 30px;
+      flex: 1;
+    }
+    .bottom-nav .nav-item i { font-size: 20px; display: block; margin-bottom: 2px; }
+    .bottom-nav .nav-item span { font-size: 10px; font-weight: 600; }
+    .bottom-nav .nav-item.active { color: #0066cc; }
+    .bottom-nav .nav-item.active i { color: #0066cc; }
+
+    .loading-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.9);
+      display: flex; justify-content: center; align-items: center; z-index: 999;
+      font-size: 20px; font-weight: 600; color: #0066cc; flex-direction: column; gap: 16px;
+    }
+    .loading-overlay i { font-size: 40px; animation: spin 1s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: #0b2b4a; color: #fff; padding: 12px 24px;
+      border-radius: 30px; font-size: 14px; font-weight: 600;
+      z-index: 99999; opacity: 0; transition: opacity 0.3s;
+      max-width: 90%;
+    }
+    .toast.show { opacity: 1; }
+    .toast.success { background: #1e7e34; }
+    .toast.error { background: #e31b23; }
+
+    @media (max-width: 400px) {
+      .app-container { padding: 10px 12px 80px; }
+      .stats-grid { gap: 8px; }
+      .stat-box .sb-number { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <i class="fas fa-spinner"></i><span>Loading...</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="app-container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-text">
+      <span class="blue">Jio</span><span class="red">Smart</span> <span style="font-weight:400;color:#0b2b4a;">Point</span>
+    </div>
+    <a href="dashboard.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+  </div>
+
+  <!-- Page Title -->
+  <div class="page-title">
+    <i class="fas fa-users"></i> Team
+  </div>
+
+  <!-- User Profile Card -->
+  <div class="user-card" id="userCard">
+    <div class="uc-avatar" id="userAvatar">U</div>
+    <div class="uc-info">
+      <div class="uc-phone" id="userPhone">+91 987****210</div>
+      <div class="uc-label">Team Recharge</div>
+      <div class="uc-team-recharge" id="teamRecharge">₹0.00</div>
+    </div>
+  </div>
+
+  <!-- Stats Grid: Team Size & Total Income -->
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="sb-number blue" id="teamSize">0</div>
+      <div class="sb-label">Team Size</div>
+    </div>
+    <div class="stat-box">
+      <div class="sb-number green" id="totalIncome">₹0</div>
+      <div class="sb-label">Total Income</div>
+    </div>
+  </div>
+
+  <!-- Table: Team size & Total income (detailed) -->
+  <div class="stats-table">
+    <div class="st-row">
+      <span class="st-label">Team size</span>
+      <span class="st-value blue" id="teamSizeDetail">0</span>
+    </div>
+    <div class="st-row">
+      <span class="st-label">Total income</span>
+      <span class="st-value green" id="totalIncomeDetail">₹0</span>
+    </div>
+  </div>
+
+  <!-- Team Member List -->
+  <div class="team-list-section">
+    <div class="tl-title"><i class="fas fa-list-ul"></i> Team Members</div>
+    <div id="teamMemberList">
+      <div class="no-team">
+        <i class="fas fa-user-friends"></i>
+        No team members yet.<br>Invite friends to build your team!
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <a href="dashboard.html" class="nav-item">
+      <i class="fas fa-home"></i><span>Home</span>
+    </a>
+    <a href="share.html" class="nav-item">
+      <i class="fas fa-share-alt"></i><span>Share</span>
+    </a>
+    <a href="team.html" class="nav-item active">
+      <i class="fas fa-users"></i><span>Team</span>
+    </a>
+    <a href="profile.html" class="nav-item">
+      <i class="fas fa-user"></i><span>My</span>
+    </a>
+  </div>
+</div>
+
+<script>
+  // ===== FIREBASE CONFIG =====
+  const firebaseConfig = {
+    apiKey: "AIzaSyBNfSbMd88WwvebNEsqC_UHVDHtdy2tMKI",
+    authDomain: "jio-smart-point.firebaseapp.com",
+    databaseURL: "https://jio-smart-point-default-rtdb.firebaseio.com",
+    projectId: "jio-smart-point",
+    storageBucket: "jio-smart-point.firebasestorage.app",
+    messagingSenderId: "693913286870",
+    appId: "1:693913286870:web:92ed3cf0d46f5e15a7b177",
+    measurementId: "G-J2RN85GVY3"
+  };
+
+  let auth, db;
+  try {
+    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+    auth = firebase.auth();
+    db = firebase.database();
+  } catch (e) { console.error('Firebase error:', e); }
+
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const toast = document.getElementById('toast');
+  const userPhone = document.getElementById('userPhone');
+  const userAvatar = document.getElementById('userAvatar');
+  const teamRecharge = document.getElementById('teamRecharge');
+  const teamSize = document.getElementById('teamSize');
+  const totalIncome = document.getElementById('totalIncome');
+  const teamSizeDetail = document.getElementById('teamSizeDetail');
+  const totalIncomeDetail = document.getElementById('totalIncomeDetail');
+  const teamMemberList = document.getElementById('teamMemberList');
+
+  let currentUser = null;
+  let userData = null;
+  let userPhoneNum = '';
+
+  // ===== TOAST =====
+  function showToast(msg, type = 'success') {
+    toast.textContent = msg;
+    toast.className = 'toast ' + type + ' show';
+    clearTimeout(toast.timeout);
+    toast.timeout = setTimeout(() => { toast.classList.remove('show'); }, 3000);
+  }
+
+  // ===== MASK PHONE =====
+  function maskPhone(phone) {
+    if (!phone || phone.length < 10) return phone;
+    const first = phone.substring(0, 3);
+    const last = phone.substring(phone.length - 3);
+    return first + '****' + last;
+  }
+
+  // ===== LOAD TEAM DATA =====
+  async function loadTeamData() {
+    if (!currentUser || !userData) return;
+
+    // Primary team data lives at users/{currentUserPhone}/team.
+    // Fallback keeps older accounts working if their Team node has not been created yet.
+    const teamNode = (userData.team && typeof userData.team === 'object')
+      ? userData.team
+      : null;
+
+    let teamMembers = [];
+    let teamCount = 0;
+
+    if (teamNode) {
+      const memberMap = (teamNode.members && typeof teamNode.members === 'object')
+        ? teamNode.members
+        : {};
+
+      teamMembers = Object.keys(memberMap);
+      teamCount = Number(teamNode.count || teamMembers.length || 0);
+    } else {
+      teamMembers = Array.isArray(userData.teamMembers) ? userData.teamMembers : [];
+      teamCount = Number(userData.teamCount || teamMembers.length || 0);
+    }
+
+    // Never show a count lower than the actual saved member list.
+    teamCount = Math.max(teamCount, teamMembers.length);
+
+    console.log('👥 Team Members:', teamMembers);
+    console.log('📊 Team Count:', teamCount);
+
+    // Update UI for team size
+    teamSize.textContent = teamCount;
+    teamSizeDetail.textContent = teamCount;
+
+    // Calculate total recharge from team members
+    let totalRecharge = 0;
+    const memberDetails = [];
+
+    for (const phone of teamMembers) {
+      try {
+        const snapshot = await db.ref('users/' + phone).once('value');
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          // Sum recharge from this member
+          const rechargeSnapshot = await db.ref('rechargeHistory/' + phone).once('value');
+          let memberRecharge = 0;
+          if (rechargeSnapshot.exists()) {
+            const history = rechargeSnapshot.val();
+            const entries = Object.values(history);
+            entries.forEach(entry => {
+              if (entry.status === 'success') {
+                memberRecharge += entry.amount || 0;
+              }
+            });
+          }
+          memberDetails.push({
+            phone: phone,
+            name: data.name || 'User',
+            recharge: memberRecharge
+          });
+          totalRecharge += memberRecharge;
+        }
+      } catch(e) {
+        console.warn('Could not fetch data for member:', phone);
+      }
+    }
+
+    // Update UI
+    const masked = maskPhone(userPhoneNum);
+    userPhone.textContent = '+91 ' + masked;
+    userAvatar.textContent = (userData.name && userData.name.charAt(0)) || 'U';
+
+    const totalIncomeAmount = totalRecharge;
+    totalIncome.textContent = '₹' + totalIncomeAmount.toFixed(0);
+    totalIncomeDetail.textContent = '₹' + totalIncomeAmount.toFixed(0);
+    teamRecharge.textContent = '₹' + totalIncomeAmount.toFixed(2);
+
+    // Render team members list
+    if (memberDetails.length === 0) {
+      teamMemberList.innerHTML = `
+        <div class="no-team">
+          <i class="fas fa-user-friends"></i>
+          No team members yet.<br>Invite friends to build your team!
+        </div>
+      `;
+    } else {
+      let html = '';
+      memberDetails.forEach(member => {
+        const maskedPhone = maskPhone(member.phone);
+        html += `
+          <div class="team-item">
+            <span class="ti-phone">${maskedPhone}</span>
+            <span class="ti-recharge">₹${member.recharge.toFixed(2)}</span>
+          </div>
+        `;
+      });
+      teamMemberList.innerHTML = html;
+    }
+  }
+
+  // ===== LOAD USER DATA =====
+  async function loadUserData(user) {
+    if (!user) return;
+    currentUser = user;
+    userPhoneNum = user.email.replace('@jiosmartpoint.local', '');
+    
+    try {
+      const snapshot = await db.ref('users/' + userPhoneNum).once('value');
+      if (snapshot.exists()) {
+        userData = snapshot.val();
+        console.log('✅ User data loaded:', userData);
+
+        // If an older account has only teamMembers/teamCount, create the new team node.
+        // This does not delete or alter existing member data.
+        if (!userData.team || typeof userData.team !== 'object') {
+          const legacyMembers = Array.isArray(userData.teamMembers)
+            ? userData.teamMembers
+            : [];
+          const members = {};
+          legacyMembers.forEach(memberPhone => {
+            if (memberPhone) members[String(memberPhone)] = true;
+          });
+
+          const migratedTeam = {
+            count: Object.keys(members).length,
+            members: members
+          };
+
+          await db.ref('users/' + userPhoneNum + '/team').set(migratedTeam);
+
+          // Keep legacy fields synchronized too.
+          await db.ref('users/' + userPhoneNum).update({
+            teamMembers: Object.keys(members),
+            teamCount: migratedTeam.count
+          });
+
+          userData.team = migratedTeam;
+        }
+
+        await loadTeamData();
+      } else {
+        showToast('❌ User data not found.', 'error');
+      }
+    } catch(e) {
+      console.error('Load user data error:', e);
+      showToast('❌ Error loading user data.', 'error');
+    }
+  }
+
+  // ===== CHECK AUTH =====
+  if (auth) {
+    auth.onAuthStateChanged(async function(user) {
+      loadingOverlay.style.display = 'none';
+      if (!user) {
+        window.location.href = 'index.html';
+        return;
+      }
+      await loadUserData(user);
+    });
+  }
+
+  console.log('📱 Jio Smart Point - Team');
+  console.log('👥 Team members loaded from user node\'s team object.');
+</script>
+</body>
+</html>
