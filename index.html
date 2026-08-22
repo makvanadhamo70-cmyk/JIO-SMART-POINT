@@ -417,7 +417,6 @@
   }
   closeOverlayBtn.addEventListener('click', () => overlayError.classList.remove('show'));
 
-  // ===== SHOW INFO MESSAGE (used for auto-fill) =====
   function showInfoMessage(element, msg) {
     element.innerText = msg;
     element.className = 'message-box info-msg';
@@ -485,7 +484,36 @@
     return r;
   }
 
-  // Check auth state - redirect if already logged in
+  // ===== AUTO-FILL REFERRAL CODE FROM URL (ROBUST) =====
+  function autoFillReferralCode() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteCode = urlParams.get('invite');
+    console.log('🔗 Referral code from URL:', inviteCode);
+    
+    if (inviteCode && inviteCode.trim() !== '') {
+      const regInviteField = document.getElementById('regInviteField');
+      if (regInviteField) {
+        regInviteField.value = inviteCode;
+        // Trigger input event to validate
+        const event = new Event('input', { bubbles: true });
+        regInviteField.dispatchEvent(event);
+        // Switch to register tab
+        showRegister();
+        // Show message
+        const regMsg = document.getElementById('regMessage');
+        if (regMsg) {
+          showInfoMessage(regMsg, '✅ Referral code auto-filled from link!');
+        }
+        console.log('✅ Referral code auto-filled:', inviteCode);
+      } else {
+        console.warn('❌ regInviteField not found');
+      }
+    } else {
+      console.log('ℹ️ No referral code in URL');
+    }
+  }
+
+  // ===== CHECK AUTH STATE =====
   if (auth) {
     auth.onAuthStateChanged(user => {
       loadingOverlay.style.display = 'none';
@@ -495,7 +523,7 @@
       } else {
         console.log('👤 User not logged in');
         loadSavedLogin();
-        // After loading, check for referral link auto-fill
+        // Try auto-fill after a short delay to ensure DOM is ready
         setTimeout(autoFillReferralCode, 300);
       }
     });
@@ -505,29 +533,14 @@
     setTimeout(autoFillReferralCode, 300);
   }
 
-  // ===== AUTO-FILL REFERRAL CODE FROM URL =====
-  function autoFillReferralCode() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const inviteCode = urlParams.get('invite');
-    
-    if (inviteCode) {
-      // Find the referral code input field in registration form
-      const regInviteField = document.getElementById('regInviteField');
-      if (regInviteField) {
-        regInviteField.value = inviteCode;
-        // Trigger the input event to show validation
-        const event = new Event('input', { bubbles: true });
-        regInviteField.dispatchEvent(event);
-        // Switch to register tab
-        showRegister();
-        // Show a message
-        const regMessage = document.getElementById('regMessage');
-        if (regMessage) {
-          showInfoMessage(regMessage, '✅ Referral code auto-filled from link!');
-        }
-      }
+  // Also listen for DOMContentLoaded to catch any missed calls
+  document.addEventListener('DOMContentLoaded', function() {
+    // If autoFillReferralCode hasn't run yet, run it now
+    if (!window._autoFillDone) {
+      autoFillReferralCode();
+      window._autoFillDone = true;
     }
-  }
+  });
 
   async function checkUserExists(phone) {
     if (!db) return false;
@@ -716,7 +729,7 @@
       const userCred = await auth.createUserWithEmailAndPassword(email, password);
       const user = userCred.user;
 
-      // Save to Realtime Database - BALANCE = 0 (not "")
+      // Save to Realtime Database - BALANCE = 0
       await db.ref('users/' + phone).set({
         name: name,
         phone: phone,
