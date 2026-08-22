@@ -722,15 +722,8 @@
         referCode: referCode,
         invitedBy: invite,
         balance: 0,
-        // Team node: starts from 0 for every new user.
-        // members stores phone numbers of accounts created with this user's referral code.
-        team: {
-          count: 0,
-          members: {}
-        },
-        // Keep old fields for compatibility with existing data.
-        teamMembers: [],
-        teamCount: 0,
+        teamMembers: [],  // Initialize empty team
+        teamCount: 0,     // Initialize 0
         createdAt: new Date().toLocaleString('en-IN', { 
           day: '2-digit', month: '2-digit', year: 'numeric',
           hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -739,61 +732,43 @@
       };
       await db.ref('users/' + phone).set(newUserData);
 
-      // If referral code belongs to a user, add this new account to that user's Team node.
-      // The Team node is created automatically if it does not already exist.
+      // ============================================================
+      // REFERRAL TEAM COUNT
+      // Check which user owns the entered referral code.
+      // When a new account is successfully registered with that code,
+      // increase that owner's teamCount by exactly 1.
+      // ============================================================
       if (invite !== ADMIN_INVITE && referrerPhone) {
         const referrerRef = db.ref('users/' + referrerPhone);
         const referrerSnapshot = await referrerRef.once('value');
 
         if (referrerSnapshot.exists()) {
-          const referrerData = referrerSnapshot.val() || {};
-          const legacyMembers = Array.isArray(referrerData.teamMembers)
-            ? referrerData.teamMembers
-            : [];
-
-          await referrerRef.child('team').transaction(currentTeam => {
-            let team = currentTeam;
-
-            // If Team node is missing, create it from any old teamMembers data.
-            if (!team || typeof team !== 'object') {
-              const members = {};
-              legacyMembers.forEach(memberPhone => {
-                if (memberPhone) members[String(memberPhone)] = true;
-              });
-              team = {
-                count: Object.keys(members).length,
-                members: members
-              };
-            }
-
-            if (!team.members || typeof team.members !== 'object') {
-              team.members = {};
-            }
-
-            // Only count this account once.
-            if (!Object.prototype.hasOwnProperty.call(team.members, phone)) {
-              team.members[phone] = true;
-              team.count = Object.keys(team.members).length;
-            } else {
-              team.count = Object.keys(team.members).length;
-            }
-
-            return team;
+          // Use a Firebase transaction so simultaneous registrations
+          // cannot overwrite each other's teamCount.
+          await referrerRef.child('teamCount').transaction(currentCount => {
+            const count = Number(currentCount || 0);
+            return count + 1;
           });
 
-          // Keep the existing fields synchronized for older pages/data.
-          const finalTeamSnapshot = await referrerRef.child('team').once('value');
-          const finalTeam = finalTeamSnapshot.val() || { count: 0, members: {} };
-          const finalMembers = Object.keys(finalTeam.members || {});
+          // Also keep the registered members' phone numbers saved.
+          const membersRef = referrerRef.child('teamMembers');
+          await membersRef.transaction(currentMembers => {
+            let members = Array.isArray(currentMembers) ? currentMembers : [];
 
-          await referrerRef.update({
-            teamMembers: finalMembers,
-            teamCount: Number(finalTeam.count || finalMembers.length || 0)
+            if (!members.includes(phone)) {
+              members.push(phone);
+            }
+
+            return members;
           });
+
+          const updatedSnapshot = await referrerRef.once('value');
+          const updatedData = updatedSnapshot.val() || {};
 
           console.log(
-            `👥 Referral saved: ${phone} added to users/${referrerPhone}/team. ` +
-            `Team count = ${finalTeam.count || finalMembers.length || 0}`
+            `👥 Referral owner found: ${referrerPhone}. ` +
+            `New account ${phone} registered using ${invite}. ` +
+            `teamCount = ${Number(updatedData.teamCount || 0)}`
           );
         }
       }
@@ -883,7 +858,7 @@
   console.log('👁️ Eye buttons on all password fields');
   console.log('🔍 Real-time user existence check');
   console.log('🔗 Auto-fill referral code from URL parameter "invite"');
-  console.log('👥 Team members stored in referrer user node under "team"');
+  console.log('👥 Team members stored in referrer\'s "teamMembers" array');
 </script>
 </body>
 </html>
